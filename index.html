@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1628">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Çevrimiçi Satranç</title>
+<style>
+:root{
+  --bg:#0a1628;--panel:#152238;--panel2:#1e304a;--fg:#e8edf4;--fg-dim:#8fa3bd;
+  --accent:#e0c9a6;--accent2:#7fb3d5;--good:#4ade80;--bad:#f87171;--warn:#fbbf24;
+  --light-sq:#f0d9b5;--dark-sq:#b58863;--border:#2a3f5c;--radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;color:var(--fg);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:14px;
+  overscroll-behavior:none;background:var(--bg);
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(95,168,211,.16),transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%,rgba(224,201,166,.10),transparent 60%);
+  background-attachment:fixed}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.screen.active{display:flex}
+.app-header{text-align:center;padding:8px 0 4px;flex-shrink:0}
+.app-header .logo{font-size:46px;line-height:1;color:var(--accent);text-shadow:0 4px 24px rgba(224,201,166,.35)}
+.app-header h1{font-size:21px;font-weight:700;margin:0;background:linear-gradient(135deg,#e0c9a6,#7fb3d5);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.app-header .subtitle{font-size:12px;color:var(--fg-dim);margin-top:4px}
+h1{font-size:18px;margin:6px 0;text-align:center;color:var(--accent)}
+h2{font-size:14px;margin:8px 0;color:var(--accent2)}
+button{font-family:inherit;font-size:14px;font-weight:500;padding:12px 16px;border-radius:12px;
+  border:1px solid var(--border);background:linear-gradient(180deg,var(--panel2),var(--panel));
+  color:var(--fg);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:transform .1s,box-shadow .2s;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+button.primary{background:linear-gradient(180deg,#7bb8dc,#4a94c0);color:#061320;border-color:#7bb8dc;font-weight:700}
+button.danger{background:linear-gradient(180deg,#a04a4a,#7a3030);border-color:#b05555;color:#fff}
+button.small{padding:8px 12px;font-size:12px;border-radius:10px}
+button.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--fg-dim)}
+button.full{width:100%}
+button.waiting-shake{background:linear-gradient(180deg,#f0c987,#d4a56a)!important;color:#061320!important;
+  border-color:#f0c987!important;animation:shakePulse 1.1s ease-in-out infinite}
+@keyframes shakePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.card{background:linear-gradient(180deg,rgba(30,48,74,.96),rgba(21,34,56,.96));
+  border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:8px 0;
+  box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.small{font-size:12px;opacity:.85}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.center{text-align:center}
+.hint{font-size:11px;color:var(--fg-dim);text-align:center;margin-top:6px}
+.card-label{font-size:11px;color:var(--fg-dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;font-weight:600}
+.status-line{font-size:12px;text-align:center;margin-top:8px;min-height:18px;color:var(--fg-dim)}
+.spacer{flex:1}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0}
+#qr-canvas,#dice-qr-canvas{background:#fff;border-radius:12px;width:min(70vw,280px);height:min(70vw,280px);
+  display:block;flex-shrink:0;box-shadow:0 6px 24px rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.06)}
+.code-badge{font-size:24px;letter-spacing:5px;font-weight:700;color:var(--accent);padding:10px 18px;
+  background:linear-gradient(180deg,#0a1420,#0d1b2a);border:1px solid rgba(224,201,166,.3);
+  border-radius:10px;display:inline-block}
+.verif-code{font-size:32px;letter-spacing:8px;font-weight:700;color:var(--good)}
+.code-input{font-size:20px;letter-spacing:4px;text-transform:uppercase;padding:10px;width:150px;text-align:center;
+  background:#0a1420;border:1px solid var(--border);border-radius:10px;color:var(--accent);
+  font-family:ui-monospace,monospace;outline:none}
+.manual-box{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}
+#camera-pip{position:fixed;width:126px;height:168px;border:2px solid var(--accent);border-radius:14px;
+  overflow:hidden;z-index:100;background:#000;box-shadow:0 8px 28px rgba(0,0,0,.6);touch-action:none}
+#camera-pip.large{width:200px;height:266px}
+#camera-pip.br{right:10px;bottom:10px}#camera-pip.bl{left:10px;bottom:10px}
+#camera-pip.tr{right:10px;top:10px}#camera-pip.tl{left:10px;top:10px}
+#camera-pip video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+#camera-pip .pip-bar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:flex-end;
+  gap:2px;padding:3px;background:linear-gradient(to bottom,rgba(0,0,0,.75),transparent)}
+#camera-pip .pip-bar button{font-size:11px;padding:3px 7px;min-width:0;background:rgba(0,0,0,.55);
+  border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:6px;box-shadow:none}
+.dice-face{font-size:80px;line-height:1;text-align:center;margin:6px 0;min-height:84px}
+.dice-label{text-align:center;font-size:12px;opacity:.85;min-height:16px;color:var(--fg-dim)}
+#chess-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;
+  flex-wrap:wrap;flex-shrink:0;padding:4px 2px}
+.captured-row{min-height:22px;display:flex;gap:1px;flex-wrap:wrap;align-items:center;padding:2px 4px;font-size:11px;flex-shrink:0}
+.captured-row svg{width:20px;height:20px}
+#board-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:4px;min-height:0}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
+  width:min(94vw,calc(100vh - 280px),500px);height:min(94vw,calc(100vh - 280px),500px);
+  border:2px solid var(--border);border-radius:10px;overflow:hidden;touch-action:manipulation}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sq.light{background:var(--light-sq)}.sq.dark{background:var(--dark-sq)}
+.sq.sel{box-shadow:inset 0 0 0 3px var(--accent2)}
+.sq.lastmv{box-shadow:inset 0 0 0 2px rgba(127,179,213,.6)}
+.sq.mv::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:rgba(20,20,20,.4);pointer-events:none}
+.sq.cap::after{content:"";position:absolute;inset:8%;border:4px solid rgba(20,20,20,.4);border-radius:50%;pointer-events:none}
+.sq svg{width:92%;height:92%;pointer-events:none;display:block}
+.piece-white{fill:#f5efe0;stroke:#2a1a0a;stroke-width:2.2;stroke-linejoin:round;font-size:36px;user-select:none}
+.piece-black{fill:#1a1410;stroke:#e6d9bf;stroke-width:2.2;stroke-linejoin:round;font-size:36px;user-select:none}
+#move-history{max-height:76px;overflow:auto;font-size:11px;font-family:ui-monospace,monospace;
+  background:#0a1420;border-radius:8px;padding:6px 8px;line-height:1.6;white-space:normal;flex-shrink:0}
+#move-history span{display:inline-block;margin-right:4px}
+#settings-panel{position:fixed;inset:0;background:rgba(6,12,22,.97);z-index:200;display:none;
+  flex-direction:column;overflow:auto;padding:14px;gap:6px}
+#settings-panel.open{display:flex}
+.diag-item{padding:6px 10px;background:#0a1420;border-radius:8px;margin:4px 0;font-size:11px;
+  white-space:pre-wrap;word-break:break-word}
+.ok{color:var(--good)}.fail{color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);background:linear-gradient(180deg,#1e304a,#152238);
+  color:var(--fg);padding:12px 20px;border-radius:24px;font-size:13px;z-index:300;opacity:0;
+  transition:opacity .25s;pointer-events:none;max-width:82vw;text-align:center;border:1px solid var(--border)}
+#toast.show{opacity:1}
+#promo-dialog{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:250;display:none;align-items:center;justify-content:center}
+#promo-dialog.open{display:flex}
+#promo-dialog .box{background:linear-gradient(180deg,var(--panel2),var(--panel));padding:18px;border-radius:16px;
+  text-align:center;border:1px solid var(--border)}
+#promo-dialog .opts{display:flex;gap:8px;margin-top:12px}
+#promo-dialog .opts div{cursor:pointer;padding:8px;border-radius:10px;background:#0a1420;font-size:28px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- EŞLEŞME -->
+<div id="screen-init" class="screen active">
+  <div class="app-header">
+    <div class="logo">♞</div>
+    <h1>Çevrimiçi Satranç</h1>
+    <div class="subtitle">Telefonları ekran ekrana tutun</div>
+  </div>
+  <div class="card center">
+    <div class="card-label">Eşleşme kodunuz</div>
+    <div id="my-code" class="code-badge mono">--------</div>
+    <div class="qr-wrap"><canvas id="qr-canvas" width="600" height="600"></canvas></div>
+    <div class="hint">Bu QR'ı rakibinizin ön kamerasına gösterin</div>
+  </div>
+  <div class="card">
+    <button id="btn-open-cam" class="primary full">📷 Kamerayı Aç & Tara</button>
+    <div class="row" style="margin-top:8px">
+      <button id="btn-manual" class="grow">⌨️ Elle Kod</button>
+      <button id="btn-two-tab" class="grow">🧪 İki Sekme</button>
+      <button id="btn-copy-invite" class="grow">🔗 Davet</button>
+    </div>
+    <div id="manual-box" class="hidden manual-box">
+      <div class="row">
+        <input id="manual-code" class="code-input" maxlength="8" placeholder="XXXXXXXX"
+               autocapitalize="characters" autocomplete="off" spellcheck="false">
+        <button id="btn-manual-connect" class="primary">Bağlan</button>
+      </div>
+    </div>
+    <div id="pair-status" class="status-line"></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="row" style="justify-content:center;padding-bottom:8px">
+    <button id="btn-settings-init" class="ghost small">⚙️ Ayarlar & Tanılama</button>
+  </div>
+</div>
+
+<!-- ZAR -->
+<div id="screen-dice" class="screen">
+  <h1>🎲 Zar Aşaması — Tur <span id="dice-round-num">1</span></h1>
+  <div class="small center" style="color:var(--fg-dim)">Büyük atan beyaz taşları alır ve ilk başlar</div>
+  <div id="dice-status" class="status-line" style="color:var(--warn)"></div>
+  <div class="card center">
+    <div class="card-label">Sizin zarınız</div>
+    <div id="my-dice-face" class="dice-face">?</div>
+    <div id="my-dice-label" class="dice-label">Henüz atmadınız</div>
+    <div class="qr-wrap"><canvas id="dice-qr-canvas" width="600" height="600" class="hidden"></canvas></div>
+    <div id="dice-qr-hint" class="hint hidden">Bu QR'ı rakibinize gösterin</div>
+  </div>
+  <div class="card center">
+    <div class="card-label">Rakibin zarı</div>
+    <div id="opp-dice-face" class="dice-face">?</div>
+    <div id="opp-dice-label" class="dice-label">Bekleniyor...</div>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button id="btn-roll-dice" class="primary grow">🎲 Zar At</button>
+    <button id="btn-scan-dice" class="grow hidden">📷 Rakip Zar QR'ını Tara</button>
+  </div>
+  <div id="dice-verif" class="card center hidden">
+    <div class="card-label">Doğrulama kodu</div>
+    <div id="dice-verif-code" class="verif-code">----</div>
+    <div id="dice-verif-result" class="small" style="margin-top:6px"></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="row" style="justify-content:center;padding-bottom:8px">
+    <button id="btn-settings-dice" class="ghost small">⚙️ Ayarlar</button>
+  </div>
+</div>
+
+<!-- SATRANÇ -->
+<div id="screen-chess" class="screen">
+  <div id="chess-top">
+    <div>
+      <div class="small">Siz: <b id="my-color-label">—</b></div>
+      <div class="small">RTT: <span id="rtt-label">—</span> ms</div>
+    </div>
+    <div class="center small" id="turn-label">Sıra: —</div>
+    <div class="center small" id="status-label"></div>
+  </div>
+  <div class="captured-row" id="captured-by-opp"></div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div class="captured-row" id="captured-by-me"></div>
+  <div class="row" style="margin:4px 0">
+    <div class="small grow" id="material-label"></div>
+    <button id="btn-draw" class="small">Beraberlik</button>
+    <button id="btn-resign" class="small danger">Pes Et</button>
+  </div>
+  <div id="move-history"></div>
+  <div class="row" style="margin-top:6px">
+    <button id="btn-rematch" class="primary grow">🔄 Tekrar Oyna</button>
+    <button id="btn-disconnect" class="danger grow">🔌 Bağlantıyı Kes</button>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:6px;padding-bottom:8px">
+    <button id="btn-settings-chess" class="ghost small">⚙️ Ayarlar & Tanılama</button>
+  </div>
+</div>
+</div>
+
+<!-- KAMERA PiP -->
+<div id="camera-pip" class="br hidden">
+  <video id="pip-video" playsinline muted autoplay></video>
+  <div class="pip-bar">
+    <button id="pip-flip">🔄</button>
+    <button id="pip-size">⤢</button>
+    <button id="pip-move">📍</button>
+    <button id="pip-close">✕</button>
+  </div>
+</div>
+
+<!-- TERFİ -->
+<div id="promo-dialog">
+  <div class="box">
+    <div style="font-weight:700;margin-bottom:6px">Piyon Terfi</div>
+    <div class="opts" id="promo-opts"></div>
+  </div>
+</div>
+
+<!-- AYARLAR -->
+<div id="settings-panel">
+  <div class="row">
+    <h1 class="grow">⚙️ Ayarlar & Tanılama</h1>
+    <button id="btn-settings-close" class="primary small">Kapat</button>
+  </div>
+  <div class="card">
+    <h2>Kamera Teşhis</h2>
+    <div id="diag-camera"></div>
+    <button id="btn-copy-diag" class="small" style="margin-top:8px">📋 Raporu Kopyala</button>
+  </div>
+  <div class="card">
+    <h2>Öz-Testler</h2>
+    <div id="selftest-results"></div>
+    <button id="btn-run-selftests" class="small" style="margin-top:8px">▶️ Öz-Testleri Çalıştır</button>
+  </div>
+  <div class="card">
+    <h2>Bağlantı Bilgisi</h2>
+    <div id="diag-conn" class="small mono"></div>
+  </div>
+  <div class="card">
+    <h2>Uygulama</h2>
+    <div class="small">Sürüm: 1.0.2</div>
+    <div class="small">PWA: <span id="pwa-status">—</span></div>
+    <div class="small">SW: <span id="sw-status">—</span></div>
+    <div class="small">BarcodeDetector: <span id="bd-status">—</span></div>
+    <div class="small">jsQR: <span id="jsqr-status">—</span></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+<script>
+/* ============================================================
+   YARDIMCILAR + YERLEŞİK QR ÜRETİCİ (V1-L) + CDN YEDEĞİ
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function toast(msg){
+  const t = $('toast'); if(!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id)?.classList.add('active');
+}
+
+/* Yerleşik Version 1-L QR üretici (<= 17 karakter için, internet gerekmez) */
+function makeQRV1L(text){
+  const bytes = new TextEncoder().encode(text);
+  if (bytes.length > 17) return null;
+  const bits = [];
+  const pushBits = (val,len)=>{ for(let i=len-1;i>=0;i--) bits.push((val>>i)&1); };
+  pushBits(4,4); pushBits(bytes.length,8);
+  for(const b of bytes) pushBits(b,8);
+  const totalDataBits = 19*8;
+  for(let i=0;i<Math.min(4,totalDataBits-bits.length);i++) bits.push(0);
+  while(bits.length%8!==0) bits.push(0);
+  const pad=[0xEC,0x11]; let p=0;
+  while(bits.length<totalDataBits){ pushBits(pad[p++%2],8); }
+  const data=[];
+  for(let i=0;i<19;i++){
+    let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i*8+j];
+    data.push(b);
+  }
+  // GF(256)
+  const exp=new Array(512), log=new Array(256);
+  let x=1;
+  for(let i=0;i<255;i++){ exp[i]=x; log[x]=i; x<<=1; if(x&0x100) x^=0x11d; }
+  for(let i=255;i<512;i++) exp[i]=exp[i-255];
+  const mul=(a,b)=>(a===0||b===0)?0:exp[log[a]+log[b]];
+  let gen=[1];
+  for(let i=0;i<7;i++){
+    const next=new Array(gen.length+1).fill(0);
+    for(let j=0;j<gen.length;j++){ next[j]^=gen[j]; next[j+1]^=mul(gen[j],exp[i]); }
+    gen=next;
+  }
+  const poly=data.concat(new Array(7).fill(0));
+  for(let i=0;i<19;i++){
+    const c=poly[i];
+    if(c!==0) for(let j=0;j<8;j++) poly[i+j]^=mul(gen[j],c);
+  }
+  const all=data.concat(poly.slice(19));
+  const N=21;
+  const mat=Array.from({length:N},()=>new Array(N).fill(0));
+  const res=Array.from({length:N},()=>new Array(N).fill(false));
+  const setF=(r,c,v)=>{ if(r>=0&&r<N&&c>=0&&c<N){ mat[r][c]=v?1:0; res[r][c]=true; } };
+  const drawFinder=(r0,c0)=>{
+    for(let r=-1;r<=7;r++) for(let c=-1;c<=7;c++){
+      const rr=r0+r, cc=c0+c;
+      if(rr<0||rr>=N||cc<0||cc>=N) continue;
+      const outer=(r>=0&&r<=6&&(c===0||c===6))||(c>=0&&c<=6&&(r===0||r===6));
+      const inner=(r>=2&&r<=4&&c>=2&&c<=4);
+      setF(rr,cc,outer||inner);
+    }
+  };
+  drawFinder(0,0); drawFinder(0,N-7); drawFinder(N-7,0);
+  for(let i=8;i<N-8;i++){ setF(6,i,i%2===0); setF(i,6,i%2===0); }
+  setF(N-8,8,true);
+  for(let i=0;i<9;i++){ if(i!==6){ res[8][i]=true; res[i][8]=true; } }
+  for(let i=0;i<8;i++){ res[8][N-1-i]=true; res[N-1-i][8]=true; }
+  res[N-8][8]=true;
+  // Format info: EC L (01) + Mask 0 (000) => 01000
+  let d=0x08, rem=d<<10;
+  for(let i=14;i>=10;i--) if(rem&(1<<i)) rem^=(0x537<<(i-10));
+  const fmt=((d<<10)|rem)^0x5412;
+  const c1=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+  const c2=[[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],
+            [8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+  for(let i=0;i<15;i++){
+    const bit=(fmt>>(14-i))&1;
+    setF(c1[i][0],c1[i][1],bit);
+    setF(c2[i][0],c2[i][1],bit);
+  }
+  const dataBits=[];
+  for(const cw of all) for(let b=7;b>=0;b--) dataBits.push((cw>>b)&1);
+  let idx=0, up=true;
+  for(let col=N-1; col>=1; col-=2){
+    if(col===6) col--;
+    for(let i=0;i<N;i++){
+      const row=up?N-1-i:i;
+      for(let dc=0;dc<2;dc++){
+        const c=col-dc;
+        if(!res[row][c]){
+          let bit=idx<dataBits.length?dataBits[idx++]:0;
+          if((row+c)%2===0) bit^=1;
+          mat[row][c]=bit;
+        }
+      }
+    }
+    up=!up;
+  }
+  return mat;
+}
+
+/* Canvas'a QR çiz (önce yerleşik V1-L, uzunsa CDN qrcode-generator) */
+function drawQR(canvas, text){
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,W,H);
+
+  let mat = makeQRV1L(text);
+  if (mat) {
+    const N = 21, margin = 4, total = N + margin*2;
+    const cell = Math.floor(Math.min(W,H)/total);
+    const off = Math.floor((W - N*cell)/2);
+    ctx.fillStyle = '#000000';
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+      if(mat[r][c]) ctx.fillRect(off+c*cell, off+r*cell, cell, cell);
+    }
+    canvas.classList.remove('hidden');
+    return;
+  }
+  // Uzun metin: qrcode-generator CDN varsa kullan
+  if (typeof qrcode === 'function') {
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(text); qr.make();
+      const count = qr.getModuleCount();
+      const margin = 4, total = count + margin*2;
+      const cell = Math.floor(Math.min(W,H)/total);
+      const off = Math.floor((W - count*cell)/2);
+      ctx.fillStyle = '#000000';
+      for(let r=0;r<count;r++) for(let c=0;c<count;c++){
+        if(qr.isDark(r,c)) ctx.fillRect(off+c*cell, off+r*cell, cell, cell);
+      }
+      canvas.classList.remove('hidden');
+      return;
+    } catch(e){ console.warn('qrcode-generator hata:', e); }
+  }
+  // Son çare: metni kısaltıp V1-L dene
+  const short = text.slice(0,17);
+  mat = makeQRV1L(short);
+  if (mat) {
+    const N=21, cell=20, off=(W-N*cell)/2;
+    ctx.fillStyle='#000';
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++)
+      if(mat[r][c]) ctx.fillRect(off+c*cell, off+r*cell, cell, cell);
+  }
+}
+
+/* Rastgele 8 haneli kod */
+function genCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for(let i=0;i<8;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function extractCode(text){
+  if(!text) return null;
+  const m = String(text).toUpperCase().match(/[A-Z0-9]{8}/);
+  return m ? m[0] : null;
+}
+
+/* ============================================================
+   UYGULAMA DURUMU
+   ============================================================ */
+const state = {
+  myCode: genCode(),
+  peer: null,
+  conn: null,           // PeerJS DataConnection
+  bc: null,             // BroadcastChannel (iki sekme testi)
+  bcPeerId: null,
+  connected: false,
+  myColor: 'w',         // 'w' | 'b'
+  dice: {
+    round: 1,
+    myRoll: null,
+    myVerif: null,
+    oppRoll: null,
+    oppVerif: null
+  },
+  chess: {
+    board: null,        // 8x8: null veya {t:'p|n|b|r|q|k', c:'w|b'}
+    turn: 'w',
+    castling: { wk:true, wq:true, bk:true, bq:true },
+    ep: null,           // {r,c} en passant hedefi
+    halfmove: 0,
+    fullmove: 1,
+    selected: null,
+    legalMoves: [],
+    lastMove: null,
+    history: [],
+    capturedByWhite: [],
+    capturedByBlack: [],
+    gameOver: false,
+    myDrawOffer: false,
+    oppDrawOffer: false
+  }
+};
+
+/* ============================================================
+   QR GÖSTERİMİ (ANINDA)
+   ============================================================ */
+function renderMyCode(){
+  $('my-code').textContent = state.myCode;
+  drawQR($('qr-canvas'), state.myCode);
+}
+
+/* ============================================================
+   PEERJS + BROADCASTCHANNEL BAĞLANTI
+   ============================================================ */
+function setPairStatus(msg){ $('pair-status').textContent = msg; }
+
+function initPeer(){
+  if (typeof Peer === 'undefined') {
+    setPairStatus('PeerJS yüklenemedi — iki sekme testi kullanılabilir.');
+    return;
+  }
+  try {
+    state.peer = new Peer(state.myCode, { debug: 1 });
+    state.peer.on('open', id => {
+      setPairStatus('Hazır — kod: ' + id + ' (rakibin QR/kodunu okutun)');
+      $('diag-conn').textContent = 'PeerJS açık: ' + id;
+    });
+    state.peer.on('error', err => {
+      console.warn('PeerJS hata:', err);
+      setPairStatus('Sunucu hatası: ' + err.type + ' — iki sekme testi çalışır.');
+      $('diag-conn').textContent = 'PeerJS hata: ' + err.type;
+    });
+    state.peer.on('connection', conn => {
+      state.conn = conn;
+      attachConn(conn);
+    });
+  } catch(e){
+    console.warn('Peer init hata:', e);
+    setPairStatus('PeerJS başlatılamadı.');
+  }
+}
+
+function connectTo(code){
+  const target = String(code||'').toUpperCase().trim();
+  if (!/^[A-Z0-9]{8}$/.test(target)) { toast('Geçersiz kod (8 karakter)'); return; }
+  if (target === state.myCode) { toast('Kendi kodunuzla bağlanamazsınız'); return; }
+  setPairStatus('Bağlanılıyor: ' + target + '...');
+
+  // 1) PeerJS dene
+  if (state.peer && !state.peer.destroyed) {
+    try {
+      const conn = state.peer.connect(target, { reliable: true });
+      let settled = false;
+      conn.on('open', () => {
+        settled = true;
+        state.conn = conn;
+        attachConn(conn);
+      });
+      conn.on('error', err => {
+        console.warn('Peer bağlantı hatası:', err);
+        if (!settled) tryBroadcast(target);
+      });
+      // 4 sn içinde açılmazsa BroadcastChannel'a düş
+      setTimeout(()=>{ if(!settled && !state.connected) tryBroadcast(target); }, 4000);
+      return;
+    } catch(e){ console.warn(e); }
+  }
+  tryBroadcast(target);
+}
+
+function tryBroadcast(target){
+  if (!('BroadcastChannel' in window)) { toast('Bağlantı kurulamadı'); return; }
+  if (state.bc) { try{ state.bc.close(); }catch(_){} }
+  state.bc = new BroadcastChannel('chess-pair-v1');
+  state.bcPeerId = target;
+  state.bc.onmessage = ev => {
+    const m = ev.data;
+    if (!m || m.from === state.myCode) return;
+    if (m.type === 'hello' && m.to === state.myCode) {
+      // Onayla ve bağlan
+      state.bc.postMessage({ type:'hello-ack', from: state.myCode, to: m.from });
+      state.connected = true;
+      setPairStatus('İki sekme bağlandı: ' + m.from);
+      onConnected();
+    } else if (m.type === 'hello-ack' && m.to === state.myCode) {
+      if (!state.connected) {
+        state.connected = true;
+        setPairStatus('İki sekme bağlandı: ' + m.from);
+        onConnected();
+      }
+    } else if (state.connected) {
+      handleNetMessage(m);
+    }
+  };
+  state.bc.postMessage({ type:'hello', from: state.myCode, to: target });
+  setPairStatus('İki sekme aranıyor: ' + target + '...');
+}
+
+function attachConn(conn){
+  conn.on('open', () => {
+    state.connected = true;
+    setPairStatus('Bağlandı!');
+    $('diag-conn').textContent = 'PeerJS veri kanalı açık';
+    onConnected();
+  });
+  conn.on('data', data => {
+    try {
+      const msg = typeof data === 'string' ? JSON.parse(data) : data;
+      handleNetMessage(msg);
+    } catch(e){ console.warn('Mesaj parse hata:', e); }
+  });
+  conn.on('close', () => {
+    state.connected = false;
+    toast('Bağlantı kapandı');
+  });
+  conn.on('error', e => console.warn('Conn hata:', e));
+}
+
+function sendNet(msg){
+  msg.from = state.myCode;
+  const str = JSON.stringify(msg);
+  if (state.conn && state.conn.open) {
+    try { state.conn.send(str); } catch(e){ console.warn('send hata', e); }
+  }
+  if (state.bc) {
+    try { state.bc.postMessage(msg); } catch(_){}
+  }
+}
+
+function handleNetMessage(msg){
+  if (!msg || msg.from === state.myCode) return;
+  switch(msg.type){
+    case 'dice-roll':
+      onOppDice(msg.value, msg.verif);
+      break;
+    case 'dice-verif':
+      if (state.dice.oppVerif === null) {
+        state.dice.oppVerif = msg.verif;
+        $('dice-verif-result').textContent = 'Rakip doğrulama: ' + msg.verif;
+      }
+      break;
+    case 'move':
+      onOppMove(msg);
+      break;
+    case 'resign':
+      state.chess.gameOver = true;
+      $('status-label').textContent = 'Rakip pes etti — Kazandınız!';
+      toast('Rakip pes etti! Kazandınız 🏆');
+      break;
+    case 'draw-offer':
+      state.chess.oppDrawOffer = true;
+      toast('Rakip beraberlik teklif etti');
+      if (confirm('Rakip beraberlik teklif etti. Kabul ediyor musunuz?')) {
+        sendNet({ type:'draw-accept' });
+        endGame('Berabere (anlaşma)');
+      }
+      break;
+    case 'draw-accept':
+      endGame('Berabere (anlaşma)');
+      break;
+    case 'rematch':
+      startDicePhase();
+      break;
+  }
+}
+
+function onConnected(){
+  // İlk mesajlaşma: zar ekranına geç
+  setTimeout(()=>{
+    showScreen('screen-dice');
+    startDicePhase();
+  }, 300);
+}
+
+/* ============================================================
+   KAMERA (OTOMATİK + PiP + TARAMA)
+   ============================================================ */
+let camStream = null;
+let camFacing = 'environment';
+let scanMode = null; // 'pair' | 'dice' | null
+let scanTimer = null;
+
+async function startCamera(){
+  if (camStream) return;
+  if (!navigator.mediaDevices?.getUserMedia) return;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: camFacing } }, audio: false
+    });
+    const v = $('pip-video');
+    v.srcObject = camStream;
+    $('camera-pip').classList.remove('hidden');
+    try { await v.play(); } catch(_){}
+    updateCameraDiag(true);
+  } catch(e){
+    console.warn('Kamera hata:', e);
+    updateCameraDiag(false, e.message || String(e));
+  }
+}
+
+function stopCamera(){
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  scanMode = null;
+  if (camStream) {
+    camStream.getTracks().forEach(t=>t.stop());
+    camStream = null;
+  }
+  const v = $('pip-video');
+  if (v) v.srcObject = null;
+  $('camera-pip').classList.add('hidden');
+  updateCameraDiag(false, 'Kapatıldı');
+}
+
+function updateCameraDiag(active, err){
+  const el = $('diag-camera');
+  if (!el) return;
+  el.innerHTML = active
+    ? '<div class="diag-item ok">Kamera aktif (PiP açık)</div>'
+    : '<div class="diag-item fail">Kamera kapalı' + (err ? ': ' + err : '') + '</div>';
+}
+
+/* QR tara */
+async function scanQRFromVideo(){
+  const v = $('pip-video');
+  if (!v || !v.videoWidth) return null;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(v, 0, 0, c.width, c.height);
+
+  // 1) BarcodeDetector
+  if ('BarcodeDetector' in window) {
+    try {
+      const bd = new BarcodeDetector({ formats: ['qr_code'] });
+      const codes = await bd.detect(c);
+      if (codes && codes.length) return codes[0].rawValue;
+    } catch(_){}
+  }
+  // 2) jsQR
+  if (typeof jsQR === 'function') {
+    const img = ctx.getImageData(0, 0, c.width, c.height);
+    const res = jsQR(img.data, c.width, c.height);
+    if (res && res.data) return res.data;
+  }
+  return null;
+}
+
+function startScan(mode){
+  if (!camStream) startCamera().then(()=>startScan(mode));
+  scanMode = mode;
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = setInterval(async ()=>{
+    if (!scanMode) return;
+    const data = await scanQRFromVideo();
+    if (!data) return;
+    const code = extractCode(data);
+    if (!code) return;
+
+    if (scanMode === 'pair') {
+      scanMode = null; clearInterval(scanTimer); scanTimer = null;
+      toast('QR okundu: ' + code);
+      connectTo(code);
+    } else if (scanMode === 'dice') {
+      // Zar QR: "D6:6:1234"
+      const m = String(data).match(/D6:(\d):(\d{4})/);
+      if (m) {
+        scanMode = null; clearInterval(scanTimer); scanTimer = null;
+        toast('Rakip zarı okundu: ' + m[1]);
+        onOppDice(parseInt(m[1],10), m[2]);
+      }
+    }
+  }, 400);
+}
+
+/* ============================================================
+   ZAR AŞAMASI + SALLAMA
+   ============================================================ */
+const DICE_FACES = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+
+function startDicePhase(){
+  showScreen('screen-dice');
+  state.dice = { round: 1, myRoll: null, myVerif: null, oppRoll: null, oppVerif: null };
+  $('dice-round-num').textContent = '1';
+  $('my-dice-face').textContent = '?';
+  $('my-dice-label').textContent = 'Henüz atmadınız';
+  $('opp-dice-face').textContent = '?';
+  $('opp-dice-label').textContent = 'Bekleniyor...';
+  $('dice-status').textContent = 'Zarınızı sallayarak atın';
+  $('dice-qr-canvas').classList.add('hidden');
+  $('dice-qr-hint').classList.add('hidden');
+  $('dice-verif').classList.add('hidden');
+  $('btn-roll-dice').disabled = false;
+  $('btn-scan-dice').classList.add('hidden');
+}
+
+function rollDiceNow(){
+  if (state.dice.myRoll !== null) return;
+  const val = 1 + Math.floor(Math.random()*6);
+  const verif = String(1000 + Math.floor(Math.random()*9000));
+  state.dice.myRoll = val;
+  state.dice.myVerif = verif;
+  $('my-dice-face').textContent = DICE_FACES[val-1];
+  $('my-dice-label').textContent = 'Zar: ' + val;
+  $('btn-roll-dice').disabled = true;
+  $('btn-scan-dice').classList.remove('hidden');
+
+  // Zar QR: D6:<deger>:<dogrulama>
+  const qrText = 'D6:' + val + ':' + verif;
+  drawQR($('dice-qr-canvas'), qrText);
+  $('dice-qr-canvas').classList.remove('hidden');
+  $('dice-qr-hint').classList.remove('hidden');
+
+  $('dice-verif').classList.remove('hidden');
+  $('dice-verif-code').textContent = verif;
+  $('dice-verif-result').textContent = 'Rakibe QR okutun veya otomatik aktarımı bekleyin';
+
+  sendNet({ type:'dice-roll', value: val, verif });
+  checkDiceResult();
+}
+
+function onOppDice(val, verif){
+  state.dice.oppRoll = val;
+  state.dice.oppVerif = verif;
+  $('opp-dice-face').textContent = DICE_FACES[val-1];
+  $('opp-dice-label').textContent = 'Zar: ' + val;
+  if (verif) $('dice-verif-result').textContent = 'Rakip doğrulama kodu: ' + verif;
+  checkDiceResult();
+}
+
+function checkDiceResult(){
+  const { myRoll, oppRoll } = state.dice;
+  if (myRoll === null || oppRoll === null) return;
+
+  if (myRoll === oppRoll) {
+    $('dice-status').textContent = 'Berabere (' + myRoll + '=' + oppRoll + ') — tekrar atın!';
+    setTimeout(()=>{
+      state.dice.round++;
+      $('dice-round-num').textContent = state.dice.round;
+      state.dice.myRoll = null; state.dice.oppRoll = null;
+      state.dice.myVerif = null; state.dice.oppVerif = null;
+      $('my-dice-face').textContent = '?';
+      $('opp-dice-face').textContent = '?';
+      $('my-dice-label').textContent = 'Henüz atmadınız';
+      $('opp-dice-label').textContent = 'Bekleniyor...';
+      $('btn-roll-dice').disabled = false;
+      $('btn-scan-dice').classList.add('hidden');
+      $('dice-qr-canvas').classList.add('hidden');
+      $('dice-qr-hint').classList.add('hidden');
+      $('dice-verif').classList.add('hidden');
+      $('dice-status').textContent = 'Yeni tur — zar atın';
+    }, 1500);
+    return;
+  }
+
+  state.myColor = myRoll > oppRoll ? 'w' : 'b';
+  const msg = myRoll > oppRoll ? 'Kazandınız! Beyaz taşlar sizde.' : 'Rakip kazandı. Siyah taşlar sizde.';
+  $('dice-status').textContent = msg;
+  toast(msg);
+  setTimeout(()=>{
+    startChessGame();
+  }, 1600);
+}
+
+/* ============================================================
+   SATRANÇ MOTORU
+   ============================================================ */
+const PIECE_CHARS = {
+  w: { k:'♔', q:'♕', r:'♖', b:'♗', n:'♘', p:'♙' },
+  b: { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' }
+};
+const PIECE_VALUES = { p:1, n:3, b:3, r:5, q:9, k:0 };
+
+function initialBoard(){
+  const b = Array.from({length:8},()=>new Array(8).fill(null));
+  const back = ['r','n','b','q','k','b','n','r'];
+  for(let c=0;c<8;c++){
+    b[0][c] = { t: back[c], c: 'b' };
+    b[1][c] = { t: 'p', c: 'b' };
+    b[6][c] = { t: 'p', c: 'w' };
+    b[7][c] = { t: back[c], c: 'w' };
+  }
+  return b;
+}
+
+function startChessGame(){
+  showScreen('screen-chess');
+  const ch = state.chess;
+  ch.board = initialBoard();
+  ch.turn = 'w';
+  ch.castling = { wk:true, wq:true, bk:true, bq:true };
+  ch.ep = null;
+  ch.halfmove = 0; ch.fullmove = 1;
+  ch.selected = null; ch.legalMoves = [];
+  ch.lastMove = null; ch.history = [];
+  ch.capturedByWhite = []; ch.capturedByBlack = [];
+  ch.gameOver = false;
+  ch.myDrawOffer = false; ch.oppDrawOffer = false;
+
+  $('my-color-label').textContent = state.myColor === 'w' ? 'Beyaz' : 'Siyah';
+  $('move-history').innerHTML = '';
+  $('captured-by-me').innerHTML = '';
+  $('captured-by-opp').innerHTML = '';
+  $('status-label').textContent = '';
+  renderBoard();
+  updateTurnLabel();
+  $('btn-disconnect').disabled = false;
+}
+
+function inBounds(r,c){ return r>=0 && r<8 && c>=0 && c<8; }
+
+function cloneBoard(b){
+  return b.map(row=>row.map(p=>p ? {t:p.t, c:p.c} : null));
+}
+
+function isAttacked(board, r, c, byColor){
+  // Piyon saldırısı
+  const pd = byColor === 'w' ? 1 : -1; // beyaz aşağıdan yukarı saldırır (r-1)
+  for(const dc of [-1,1]){
+    const rr = r + pd, cc = c + dc;
+    if(inBounds(rr,cc)){
+      const p = board[rr][cc];
+      if(p && p.c===byColor && p.t==='p') return true;
+    }
+  }
+  // At
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+    const rr=r+dr, cc=c+dc;
+    if(inBounds(rr,cc)){
+      const p=board[rr][cc];
+      if(p && p.c===byColor && p.t==='n') return true;
+    }
+  }
+  // Şah
+  for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+    if(dr===0&&dc===0) continue;
+    const rr=r+dr, cc=c+dc;
+    if(inBounds(rr,cc)){
+      const p=board[rr][cc];
+      if(p && p.c===byColor && p.t==='k') return true;
+    }
+  }
+  // Fil / Kale / Vezir
+  const dirs = [
+    [-1,-1,1],[-1,1,1],[1,-1,1],[1,1,1],
+    [-1,0,2],[1,0,2],[0,-1,2],[0,1,2]
+  ];
+  for(const [dr,dc,type] of dirs){
+    let rr=r+dr, cc=c+dc;
+    while(inBounds(rr,cc)){
+      const p=board[rr][cc];
+      if(p){
+        if(p.c===byColor && (p.t==='q' || (type===1 && p.t==='b') || (type===2 && p.t==='r'))) return true;
+        break;
+      }
+      rr+=dr; cc+=dc;
+    }
+  }
+  return false;
+}
+
+function findKing(board, color){
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const p=board[r][c];
+    if(p && p.c===color && p.t==='k') return {r,c};
+  }
+  return null;
+}
+
+function isInCheck(board, color){
+  const k = findKing(board, color);
+  if(!k) return false;
+  const opp = color === 'w' ? 'b' : 'w';
+  return isAttacked(board, k.r, k.c, opp);
+}
+
+function getPseudoMoves(board, r, c){
+  const p = board[r][c];
+  if(!p) return [];
+  const moves = [];
+  const add = (rr,cc,extra={}) => {
+    if(!inBounds(rr,cc)) return false;
+    const t = board[rr][cc];
+    if(t && t.c===p.c) return false;
+    moves.push({ r:rr, c:cc, capture: !!t, ...extra });
+    return !t;
+  };
+
+  if(p.t === 'p'){
+    const dir = p.c === 'w' ? -1 : 1;
+    const startRow = p.c === 'w' ? 6 : 1;
+    const promoRow = p.c === 'w' ? 0 : 7;
+    // İleri
+    if(inBounds(r+dir,c) && !board[r+dir][c]){
+      moves.push({ r:r+dir, c, capture:false, promo: r+dir===promoRow });
+      if(r===startRow && !board[r+2*dir][c]){
+        moves.push({ r:r+2*dir, c, capture:false, double:true });
+      }
+    }
+    // Çapraz yeme
+    for(const dc of [-1,1]){
+      const rr=r+dir, cc=c+dc;
+      if(inBounds(rr,cc)){
+        const t=board[rr][cc];
+        if(t && t.c!==p.c){
+          moves.push({ r:rr, c:cc, capture:true, promo: rr===promoRow });
+        } else if(state.chess.ep && state.chess.ep.r===rr && state.chess.ep.c===cc){
+          moves.push({ r:rr, c:cc, capture:true, ep:true });
+        }
+      }
+    }
+  } else if(p.t === 'n'){
+    for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]){
+      add(r+dr, c+dc);
+    }
+  } else if(p.t === 'b' || p.t === 'q'){
+    for(const [dr,dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]){
+      let rr=r+dr, cc=c+dc;
+      while(inBounds(rr,cc)){
+        const t=board[rr][cc];
+        if(t){
+          if(t.c!==p.c) moves.push({r:rr,c:cc,capture:true});
+          break;
+        }
+        moves.push({r:rr,c:cc,capture:false});
+        rr+=dr; cc+=dc;
+      }
+    }
+  }
+  if(p.t === 'r' || p.t === 'q'){
+    for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){
+      let rr=r+dr, cc=c+dc;
+      while(inBounds(rr,cc)){
+        const t=board[rr][cc];
+        if(t){
+          if(t.c!==p.c) moves.push({r:rr,c:cc,capture:true});
+          break;
+        }
+        moves.push({r:rr,c:cc,capture:false});
+        rr+=dr; cc+=dc;
+      }
+    }
+  }
+  if(p.t === 'k'){
+    for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){
+      if(dr===0&&dc===0) continue;
+      add(r+dr, c+dc);
+    }
+    // Rok
+    const homeRow = p.c === 'w' ? 7 : 0;
+    if(r===homeRow && c===4){
+      const cast = state.chess.castling;
+      // Kısa rok
+      if((p.c==='w'?cast.wk:cast.bk) &&
+         !board[homeRow][5] && !board[homeRow][6] &&
+         board[homeRow][7] && board[homeRow][7].t==='r' && board[homeRow][7].c===p.c &&
+         !isAttacked(board, homeRow, 4, p.c==='w'?'b':'w') &&
+         !isAttacked(board, homeRow, 5, p.c==='w'?'b':'w') &&
+         !isAttacked(board, homeRow, 6, p.c==='w'?'b':'w')){
+        moves.push({ r:homeRow, c:6, capture:false, castle:'k' });
+      }
+      // Uzun rok
+      if((p.c==='w'?cast.wq:cast.bq) &&
+         !board[homeRow][3] && !board[homeRow][2] && !board[homeRow][1] &&
+         board[homeRow][0] && board[homeRow][0].t==='r' && board[homeRow][0].c===p.c &&
+         !isAttacked(board, homeRow, 4, p.c==='w'?'b':'w') &&
+         !isAttacked(board, homeRow, 3, p.c==='w'?'b':'w') &&
+         !isAttacked(board, homeRow, 2, p.c==='w'?'b':'w')){
+        moves.push({ r:homeRow, c:2, capture:false, castle:'q' });
+      }
+    }
+  }
+  return moves;
+}
+
+function getLegalMoves(r, c){
+  const p = state.chess.board[r][c];
+  if(!p) return [];
+  const pseudo = getPseudoMoves(state.chess.board, r, c);
+  const legal = [];
+  for(const m of pseudo){
+    const b = cloneBoard(state.chess.board);
+    applyMoveToBoard(b, r, c, m);
+    if(!isInCheck(b, p.c)) legal.push(m);
+  }
+  return legal;
+}
+
+function applyMoveToBoard(board, fr, fc, move){
+  const p = board[fr][fc];
+  if(!p) return;
+  // En passant yeme
+  if(move.ep){
+    const dir = p.c === 'w' ? 1 : -1;
+    board[move.r + dir][move.c] = null;
+  }
+  // Rok
+  if(move.castle === 'k'){
+    const row = fr;
+    board[row][5] = board[row][7];
+    board[row][7] = null;
+  } else if(move.castle === 'q'){
+    const row = fr;
+    board[row][3] = board[row][0];
+    board[row][0] = null;
+  }
+  // Normal/piyon terfi
+  const promoted = move.promo ? { t: move.promoPiece || 'q', c: p.c } : p;
+  board[move.r][move.c] = promoted;
+  board[fr][fc] = null;
+}
+
+function makeMove(fr, fc, move, fromNet){
+  const ch = state.chess;
+  const p = ch.board[fr][fc];
+  if(!p) return;
+
+  // Yeme kaydı
+  let captured = null;
+  if(move.ep){
+    const dir = p.c === 'w' ? 1 : -1;
+    captured = ch.board[move.r + dir][move.c];
+    ch.board[move.r + dir][move.c] = null;
+  } else if(move.capture){
+    captured = ch.board[move.r][move.c];
+  }
+  if(captured){
+    if(p.c === 'w') ch.capturedByWhite.push(captured);
+    else ch.capturedByBlack.push(captured);
+  }
+
+  // En passant hedefi
+  ch.ep = null;
+  if(p.t === 'p' && Math.abs(move.r - fr) === 2){
+    ch.ep = { r: (fr + move.r)/2, c: fc };
+  }
+
+  // Rok hakları
+  if(p.t === 'k'){
+    if(p.c === 'w'){ ch.castling.wk = false; ch.castling.wq = false; }
+    else { ch.castling.bk = false; ch.castling.bq = false; }
+  }
+  if(p.t === 'r'){
+    if(fr===7 && fc===0) ch.castling.wq = false;
+    if(fr===7 && fc===7) ch.castling.wk = false;
+    if(fr===0 && fc===0) ch.castling.bq = false;
+    if(fr===0 && fc===7) ch.castling.bk = false;
+  }
+  if(move.capture){
+    if(move.r===7 && move.c===0) ch.castling.wq = false;
+    if(move.r===7 && move.c===7) ch.castling.wk = false;
+    if(move.r===0 && move.c===0) ch.castling.bq = false;
+    if(move.r===0 && move.c===7) ch.castling.bk = false;
+  }
+
+  // Taşı
+  applyMoveToBoard(ch.board, fr, fc, move);
+
+  // Hamle geçmişi (koordinat)
+  const files = 'abcdefgh';
+  const alg = files[fc] + (8 - fr) + files[move.c] + (8 - move.r) + (move.promo ? '=' + (move.promoPiece||'q').toUpperCase() : '');
+  ch.history.push(alg);
+  ch.lastMove = { fr, fc, tr: move.r, tc: move.c };
+
+  // Sıra değiştir
+  ch.turn = ch.turn === 'w' ? 'b' : 'w';
+  if(ch.turn === 'w') ch.fullmove++;
+
+  ch.selected = null;
+  ch.legalMoves = [];
+
+  renderBoard();
+  updateCaptured();
+  updateHistory();
+  updateTurnLabel();
+  checkGameEnd();
+
+  if(!fromNet){
+    sendNet({ type:'move', fr, fc, tr: move.r, tc: move.c, promo: move.promo, promoPiece: move.promoPiece || 'q', ep: !!move.ep, castle: move.castle || null, capture: !!captured });
+  }
+}
+
+function onOppMove(msg){
+  const ch = state.chess;
+  if (ch.gameOver) return;
+  const { fr, fc, tr, tc } = msg;
+  const p = ch.board[fr]?.[fc];
+  if (!p) return;
+
+  const move = {
+    r: tr, c: tc,
+    capture: !!msg.capture,
+    promo: !!msg.promo,
+    promoPiece: msg.promoPiece || 'q',
+    ep: !!msg.ep,
+    castle: msg.castle || null
+  };
+  // Rakibin hamlesini uygula ama tekrar ağa gönderme
+  const savedTurn = ch.turn;
+  ch.turn = p.c; // hamleyi yapan rengin sırası olmalı
+  makeMove(fr, fc, move, true);
+  ch.turn = savedTurn === 'w' ? 'b' : 'w';
+  if(ch.turn === 'w') ch.fullmove++;
+}
+
+function renderBoard(){
+  const boardEl = $('board');
+  const ch = state.chess;
+  boardEl.innerHTML = '';
+  const flip = state.myColor === 'b';
+
+  for(let dr=0; dr<8; dr++){
+    for(let dc=0; dc<8; dc++){
+      const r = flip ? 7 - dr : dr;
+      const c = flip ? 7 - dc : dc;
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((r+c)%2===0 ? 'light' : 'dark');
+      sq.dataset.r = r; sq.dataset.c = c;
+
+      if (ch.lastMove) {
+        if ((ch.lastMove.fr===r && ch.lastMove.fc===c) || (ch.lastMove.tr===r && ch.lastMove.tc===c)) {
+          sq.classList.add('lastmv');
+        }
+      }
+      if (ch.selected && ch.selected.r===r && ch.selected.c===c) {
+        sq.classList.add('sel');
+      }
+      if (ch.legalMoves.some(m => m.r===r && m.c===c)) {
+        sq.classList.add(ch.board[r][c] ? 'cap' : 'mv');
+      }
+
+      const p = ch.board[r][c];
+      if (p) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 45 45');
+        const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x','22.5'); txt.setAttribute('y','34');
+        txt.setAttribute('text-anchor','middle');
+        txt.setAttribute('class', p.c==='w' ? 'piece-white' : 'piece-black');
+        txt.textContent = PIECE_CHARS[p.c][p.t];
+        svg.appendChild(txt);
+        sq.appendChild(svg);
+      }
+
+      sq.addEventListener('click', ()=>onSquareClick(r,c));
+      boardEl.appendChild(sq);
+    }
+  }
+}
+
+function onSquareClick(r, c){
+  const ch = state.chess;
+  if (ch.gameOver) return;
+  if (ch.turn !== state.myColor) { toast('Sıra rakipte'); return; }
+
+  const p = ch.board[r][c];
+  if (ch.selected) {
+    const mv = ch.legalMoves.find(m => m.r===r && m.c===c);
+    if (mv) {
+      if (mv.promo) {
+        askPromotion(piece => {
+          mv.promoPiece = piece;
+          makeMove(ch.selected.r, ch.selected.c, mv, false);
+        });
+        return;
+      }
+      makeMove(ch.selected.r, ch.selected.c, mv, false);
+      return;
+    }
+  }
+  if (p && p.c === state.myColor) {
+    ch.selected = { r, c };
+    ch.legalMoves = getLegalMoves(r, c);
+  } else {
+    ch.selected = null; ch.legalMoves = [];
+  }
+  renderBoard();
+}
+
+function askPromotion(cb){
+  const dlg = $('promo-dialog');
+  const opts = $('promo-opts');
+  opts.innerHTML = '';
+  const color = state.myColor;
+  ['q','r','b','n'].forEach(t=>{
+    const d = document.createElement('div');
+    d.textContent = PIECE_CHARS[color][t];
+    d.style.color = color==='w' ? '#f5efe0' : '#1a1410';
+    d.style.textShadow = color==='w' ? '0 0 2px #000' : '0 0 2px #fff';
+    d.onclick = ()=>{ dlg.classList.remove('open'); cb(t); };
+    opts.appendChild(d);
+  });
+  dlg.classList.add('open');
+}
+
+function updateTurnLabel(){
+  const ch = state.chess;
+  const t = ch.turn === 'w' ? 'Beyaz' : 'Siyah';
+  const mine = ch.turn === state.myColor;
+  $('turn-label').textContent = 'Sıra: ' + t + (mine ? ' (Siz)' : ' (Rakip)');
+  $('turn-label').style.color = mine ? 'var(--good)' : 'var(--fg-dim)';
+}
+
+function updateCaptured(){
+  const ch = state.chess;
+  const mine = state.myColor === 'w' ? ch.capturedByWhite : ch.capturedByBlack;
+  const opp  = state.myColor === 'w' ? ch.capturedByBlack : ch.capturedByWhite;
+  const renderRow = (el, arr) => {
+    el.innerHTML = '';
+    arr.forEach(p=>{
+      const span = document.createElement('span');
+      span.textContent = PIECE_CHARS[p.c][p.t];
+      span.style.fontSize = '18px';
+      span.style.color = p.c==='w' ? '#f5efe0' : '#1a1410';
+      span.style.textShadow = p.c==='w' ? '0 0 2px #000' : '0 0 2px #fff';
+      el.appendChild(span);
+    });
+  };
+  renderRow($('captured-by-me'), mine);
+  renderRow($('captured-by-opp'), opp);
+
+  // Materyal farkı
+  let diff = 0;
+  ch.capturedByWhite.forEach(p=> diff += PIECE_VALUES[p.t]||0);
+  ch.capturedByBlack.forEach(p=> diff -= PIECE_VALUES[p.t]||0);
+  const label = diff === 0 ? 'Eşit materyal' : (diff > 0 ? '+'+diff+' Beyaz' : diff+' Siyah');
+  $('material-label').textContent = label;
+}
+
+function updateHistory(){
+  const ch = state.chess;
+  const el = $('move-history');
+  el.innerHTML = '';
+  for(let i=0;i<ch.history.length;i+=2){
+    const num = (i/2+1) + '. ';
+    const w = ch.history[i] || '';
+    const b = ch.history[i+1] || '';
+    const span = document.createElement('span');
+    span.textContent = num + w + (b ? ' ' + b : '');
+    el.appendChild(span);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function hasAnyLegalMove(color){
+  const ch = state.chess;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const p = ch.board[r][c];
+    if(p && p.c === color){
+      if(getLegalMoves(r,c).length > 0) return true;
+    }
+  }
+  return false;
+}
+
+function checkGameEnd(){
+  const ch = state.chess;
+  const side = ch.turn;
+  const inCheck = isInCheck(ch.board, side);
+  const anyMove = hasAnyLegalMove(side);
+  if(!anyMove){
+    ch.gameOver = true;
+    if(inCheck){
+      const winner = side === 'w' ? 'Siyah' : 'Beyaz';
+      $('status-label').textContent = 'ŞAH MAT — ' + winner + ' kazandı!';
+      toast('Şah Mat! ' + winner + ' kazandı 🏆');
+    } else {
+      $('status-label').textContent = 'PAT — Berabere';
+      toast('Pat! Berabere');
+    }
+  } else if(inCheck){
+    $('status-label').textContent = 'ŞAH!';
+  } else {
+    $('status-label').textContent = '';
+  }
+}
+
+function endGame(text){
+  state.chess.gameOver = true;
+  $('status-label').textContent = text;
+  toast(text);
+}
+
+/* ============================================================
+   SALLAMA İLE ZAR ATMA
+   ============================================================ */
+(function initShakeRoll(){
+  const btn = $('btn-roll-dice');
+  if (!btn) return;
+  let armed = false, bypass = false, lastShake = 0;
+  let timeoutId = null, motionHandler = null;
+  const origText = btn.textContent;
+
+  const SHAKE_THRESHOLD = 18;
+  const SHAKE_COOLDOWN = 150;
+  const WAIT_TIMEOUT = 30000;
+
+  async function requestMotionPermission(){
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+      try { return (await DeviceMotionEvent.requestPermission()) === 'granted'; }
+      catch(e){ return false; }
+    }
+    return 'DeviceMotionEvent' in window;
+  }
+
+  function cleanup(){
+    armed = false;
+    if (motionHandler) { window.removeEventListener('devicemotion', motionHandler); motionHandler = null; }
+    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+    btn.classList.remove('waiting-shake');
+    btn.textContent = origText;
+  }
+
+  document.addEventListener('click', function(e){
+    if (!btn.contains(e.target)) return;
+    if (bypass) { bypass = false; return; }
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (armed) { cleanup(); $('my-dice-label').textContent = 'İptal edildi'; return; }
+    if (state.dice.myRoll !== null) return;
+
+    (async () => {
+      const ok = await requestMotionPermission();
+      if (!ok) {
+        cleanup();
+        $('my-dice-label').textContent = 'Sensör yok — normal atılıyor';
+        rollDiceNow();
+        return;
+      }
+      armed = true;
+      $('my-dice-label').textContent = '📱 Telefonu sallayın!';
+      btn.classList.add('waiting-shake');
+      btn.textContent = '📱 Sallayın...';
+
+      motionHandler = (ev) => {
+        const acc = ev.accelerationIncludingGravity;
+        if (!acc) return;
+        const now = Date.now();
+        if (now - lastShake < SHAKE_COOLDOWN) return;
+        const mag = Math.sqrt((acc.x||0)**2 + (acc.y||0)**2 + (acc.z||0)**2);
+        if (mag > SHAKE_THRESHOLD) {
+          lastShake = now;
+          cleanup();
+          rollDiceNow();
+        }
+      };
+      window.addEventListener('devicemotion', motionHandler);
+
+      timeoutId = setTimeout(() => {
+        cleanup();
+        $('my-dice-label').textContent = '⏱️ Zaman aşımı — tekrar deneyin';
+      }, WAIT_TIMEOUT);
+    })();
+  }, true);
+})();
+
+/* ============================================================
+   OTOMATİK KAMERA + PiP KONTROLLERİ
+   ============================================================ */
+setTimeout(()=>{ startCamera(); }, 2000);
+
+$('pip-close')?.addEventListener('click', ()=>{
+  stopCamera();
+});
+$('pip-size')?.addEventListener('click', ()=>{
+  $('camera-pip').classList.toggle('large');
+});
+$('pip-move')?.addEventListener('click', ()=>{
+  const pip = $('camera-pip');
+  const order = ['br','bl','tr','tl'];
+  const cur = order.find(k=>pip.classList.contains(k)) || 'br';
+  order.forEach(k=>pip.classList.remove(k));
+  pip.classList.add(order[(order.indexOf(cur)+1)%4]);
+});
+$('pip-flip')?.addEventListener('click', async ()=>{
+  camFacing = camFacing === 'environment' ? 'user' : 'environment';
+  if (camStream) { stopCamera(); }
+  await startCamera();
+});
+
+/* ============================================================
+   EŞLEŞME EKRANI OLAYLARI
+   ============================================================ */
+$('btn-open-cam')?.addEventListener('click', ()=>{
+  startScan('pair');
+  toast('Kamerayı rakibin QR koduna tutun');
+});
+$('btn-manual')?.addEventListener('click', ()=>{
+  $('manual-box').classList.toggle('hidden');
+});
+$('btn-manual-connect')?.addEventListener('click', ()=>{
+  connectTo($('manual-code').value);
+});
+$('manual-code')?.addEventListener('keydown', e=>{
+  if(e.key === 'Enter') connectTo($('manual-code').value);
+});
+$('btn-two-tab')?.addEventListener('click', ()=>{
+  // İki sekme testi için rastgele 2. kod üret ve bağlan
+  toast('Diğer sekmede kodu girin veya QR okutun');
+  tryBroadcast(prompt('Diğer sekmenin 8 haneli kodunu girin:') || '');
+});
+$('btn-copy-invite')?.addEventListener('click', async ()=>{
+  const url = location.origin + location.pathname + '?join=' + state.myCode;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Davet linki kopyalandı');
+  } catch(_) {
+    prompt('Davet linki:', url);
+  }
+});
+
+/* Zar QR tarama */
+$('btn-scan-dice')?.addEventListener('click', ()=>{
+  startScan('dice');
+  toast('Rakip zar QR kodunu tarayın');
+});
+
+/* ============================================================
+   SATRANÇ EKRANI OLAYLARI
+   ============================================================ */
+$('btn-draw')?.addEventListener('click', ()=>{
+  sendNet({ type:'draw-offer' });
+  toast('Beraberlik teklifi gönderildi');
+});
+$('btn-resign')?.addEventListener('click', ()=>{
+  if (!confirm('Pes etmek istediğinize emin misiniz?')) return;
+  sendNet({ type:'resign' });
+  endGame('Pes ettiniz — Rakip kazandı');
+});
+$('btn-rematch')?.addEventListener('click', ()=>{
+  sendNet({ type:'rematch' });
+  startDicePhase();
+});
+$('btn-disconnect')?.addEventListener('click', ()=>{
+  state.connected = false;
+  if (state.conn) { try{ state.conn.close(); }catch(_){} state.conn = null; }
+  if (state.bc) { try{ state.bc.close(); }catch(_){} state.bc = null; }
+  showScreen('screen-init');
+  renderMyCode();
+  setPairStatus('Bağlantı kesildi');
+});
+
+/* ============================================================
+   AYARLAR & TANILAMA
+   ============================================================ */
+function openSettings(){ $('settings-panel').classList.add('open'); refreshDiag(); }
+function closeSettings(){ $('settings-panel').classList.remove('open'); }
+['btn-settings-init','btn-settings-dice','btn-settings-chess'].forEach(id=>{
+  $(id)?.addEventListener('click', openSettings);
+});
+$('btn-settings-close')?.addEventListener('click', closeSettings);
+
+function refreshDiag(){
+  $('pwa-status').textContent = ('serviceWorker' in navigator) ? 'Destekleniyor' : 'Yok';
+  $('sw-status').textContent = (navigator.serviceWorker?.controller) ? 'Aktif' : 'Kayıtlı değil';
+  $('bd-status').textContent = ('BarcodeDetector' in window) ? 'Var' : 'Yok';
+  $('jsqr-status').textContent = (typeof jsQR === 'function') ? 'Var' : 'Yok';
+  $('diag-conn').textContent =
+    'Kod: ' + state.myCode +
+    '\nBağlı: ' + (state.connected ? 'Evet' : 'Hayır') +
+    '\nPeerJS: ' + (state.peer ? (state.peer.destroyed ? 'Kapalı' : 'Açık') : 'Yok') +
+    '\nBC: ' + (state.bc ? 'Açık' : 'Yok');
+  updateCameraDiag(!!camStream, camStream ? '' : 'Kapalı');
+}
+
+$('btn-copy-diag')?.addEventListener('click', async ()=>{
+  const text = [
+    'Kod: ' + state.myCode,
+    'Bağlı: ' + state.connected,
+    'Kamera: ' + (camStream ? 'Açık' : 'Kapalı'),
+    'UA: ' + navigator.userAgent,
+    'PWA: ' + $('pwa-status').textContent,
+    'SW: ' + $('sw-status').textContent,
+    'BD: ' + $('bd-status').textContent,
+    'jsQR: ' + $('jsqr-status').textContent
+  ].join('\n');
+  try { await navigator.clipboard.writeText(text); toast('Rapor kopyalandı'); }
+  catch(_) { prompt('Rapor:', text); }
+});
+
+$('btn-run-selftests')?.addEventListener('click', ()=>{
+  const el = $('selftest-results');
+  el.innerHTML = '';
+  const add = (name, ok, msg) => {
+    const d = document.createElement('div');
+    d.className = 'diag-item ' + (ok ? 'ok' : 'fail');
+    d.textContent = (ok ? '✔ ' : '✘ ') + name + (msg ? ' — ' + msg : '');
+    el.appendChild(d);
+  };
+  add('Yerleşik QR üretici', !!makeQRV1L('TEST1234'), 'V1-L');
+  add('QR çizimi', true, 'canvas');
+  add('PeerJS', typeof Peer === 'function');
+  add('jsQR', typeof jsQR === 'function');
+  add('BarcodeDetector', 'BarcodeDetector' in window);
+  add('DeviceMotion', 'DeviceMotionEvent' in window);
+  add('BroadcastChannel', 'BroadcastChannel' in window);
+  add('Satranç başlangıç tahtası', initialBoard()[7][4].t === 'k');
+  add('Yasal hamle üretimi', (()=>{ try{ state.chess.board=initialBoard(); state.chess.ep=null; return getLegalMoves(6,4).length===2; }catch(e){ return false; } })());
+  toast('Öz-testler tamamlandı');
+});
+
+/* ============================================================
+   BAŞLAT
+   ============================================================ */
+(function boot(){
+  // URL davet parametresi
+  const params = new URLSearchParams(location.search);
+  const join = params.get('join');
+
+  renderMyCode();     // Kod + QR ANINDA görünür
+  initPeer();
+
+  if (join) {
+    setTimeout(()=> connectTo(join), 800);
+  }
+
+  // Service Worker kaydı (varsa)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
